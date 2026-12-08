@@ -240,7 +240,7 @@ gateway), HAL can propose to fill the gap. The loop (being built in the "Aiden c
    who owns it. Approving only lets Aiden work on a branch and open a PR; owners are told a request is in progress.
 2. **Built, then tried.** Depending on the kind of change:
    - a view preset or drop rule (data only): tried in place on your monitor, marked TRIAL, one-click revert;
-   - monitor, grammar or server code: a preview HAL at its own address (e.g. `pr-12.9000.stackgen.run`);
+   - monitor, grammar or server code: a preview HAL at its own address (previews are off for now: README → The deployer interface);
    - instrumentation: a preview copy of the service, its telemetry tagged as preview.
    The preview can look but not act (no write tools, plans, announcements or Incidents writes; memory writes go to
    a scratch collection). The eval suite runs against it, and the "ready to try" card carries the score against

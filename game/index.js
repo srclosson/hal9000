@@ -1,4 +1,4 @@
-// The pod bay doors game (GAME_MODE=on): a booth easter egg, run only by the booth's own 9000 (9000-game.stackgen.run)
+// The pod bay doors game (GAME_MODE=on): a booth easter egg, run only by the booth's own 9000 (a separate deployment)
 // against its own copy of the ship (namespace discovery-game). The real 9000 never has GAME_MODE set, so none of this
 // runs there.
 //

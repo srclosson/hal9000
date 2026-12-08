@@ -98,7 +98,7 @@ A monitor reopens as it was left: `?room=ABCD&single=NAV&view=descriptive&bare=1
 For a dedicated screen with no browser UI at all:
 
 ```bash
-open -na "Google Chrome" --args --kiosk --user-data-dir="$HOME/.chrome-9000" "https://9000.stackgen.run/monitor?bare=1"
+open -na "Google Chrome" --args --kiosk --user-data-dir="$HOME/.chrome-9000" "https://hal9000.srclos.zone/monitor?bare=1"
 ```
 
 ## LLM providers
@@ -600,7 +600,7 @@ independent chances, `1 - Π(1 - weight)^count`, so several small ones add up bu
 
 Exported with the rest of its telemetry: `ai_confusion_score` (the worst answer in each 30 s), the `ai_confusion`
 histogram (score per answer), `ai_confusion_signals_total{signal}`, `ai_completion_token_entropy`; each turn's trace
-carries the score and its signs, and everything the 9000 prints goes to Loki as OTLP logs with the trace id of the answer it belongs to (`{k8s_cluster_name="fe-apps-discovery-one", service_name="hal9000"}`; `|= "CONFUSION"` for the confused answers). `self_check` reports it ("confusion: median 0.03…"), and a turn scoring 0.5 or more
+carries the score and its signs, and everything the 9000 prints goes to Loki as OTLP logs with the trace id of the answer it belongs to (`{service_name="hal9000"}`; `|= "CONFUSION"` for the confused answers). `self_check` reports it ("confusion: median 0.03…"), and a turn scoring 0.5 or more
 is logged as `CONFUSION`. The **HAL 9000 · Mind** dashboard and the alerts "HAL 9000: confused" and "HAL 9000: lost
 (circuit breaker)" are in `~/src/discovery-one/observability`.
 
@@ -612,7 +612,7 @@ after someone has triggered a data-recipes scenario (the script never triggers o
 to the automation token (or `EVAL_COOKIE` to a session cookie). Baseline (2026-10-20): 10/10 passed (including `slow-trace`).
 
 ## Settings (`/settings`)
-Open it from the monitor's **Settings** button (or the `,` key), or go to https://9000.stackgen.run/settings. Changes
+Open it from the monitor's **Settings** button (or the `,` key), or go to https://hal9000.srclos.zone/settings. Changes
 apply within a minute on every ship, without a restart. They're stored in StackGen Incidents (`/api/settings/hal9000`)
 and survive restarts; anything left at its default follows the deployment's environment variables (`config/index.js`).
 
@@ -663,10 +663,9 @@ that person for 30 days. The 9000 is told who is asking. `/auth/logout` signs ou
 `Authorization: Bearer <token>` on pages and the WebSocket. It acts as the identity `automation`, never as a person,
 each connection is logged (`AUTH automation token: …`), and rotating it means replacing the Secret value and
 restarting. It's what evaluations and post-deploy checks use.
-Unset, the app is open as before (local development). Live on https://9000.stackgen.run: the client ID and issuer are in the
-Civo overlay's ConfigMap, `OIDC_CLIENT_SECRET` and `SESSION_SECRET` in the `hal9000-keys` Secret. In Authentik: an OAuth2/OpenID provider (confidential client
-`hal9000`, redirect `https://9000.stackgen.run/auth/callback`, scopes openid/email/profile) and an application
-`hal9000` bound to the `stackgen-email-domain` policy, like Grafana.
+Unset, the app is open as before (local development). On the home cluster (https://hal9000.srclos.zone) sign-in goes
+through Argo CD's Dex: a static client `hal9000` with redirect `https://hal9000.srclos.zone/auth/callback` (its secret is
+`argocd/hal9000-dex`); `OIDC_CLIENT_SECRET` and `SESSION_SECRET` are in the `hal9000-keys` Secret.
 
 ## Voice
 Chosen by `TTS_PROVIDER` (see `tts/index.js`):
@@ -710,37 +709,27 @@ Over plain `http://<lan-ip>` the phone works as an eye, but browsers block these
 installing it as an app, the offline cache, keeping the screen awake, and voice input.
 Serve it behind TLS to unlock all of them.
 
-## Deploying (aboard Discovery One, https://9000.stackgen.run)
-Since 2026-10-30 the 9000 runs aboard Discovery One: Civo cluster `fe-apps-discovery-one`, namespace `hal9000`, beside
-the ship's own services (`~/src/discovery-one`). Kustomize manifests live in `deploy/`: `base/` is cluster-neutral,
-`overlays/discovery/` adds the ingress (Civo's Traefik DaemonSet, no IngressClass), cert-manager TLS and the image
-tag, and reaches everything else over public addresses (Incidents, memory, the telemetry relay at
-`otlp.stackgen.run` with basic auth). DNS for `9000.stackgen.run` is a DNSEndpoint on `fe-stackgen-run`
-(`~/src/discovery-one/deploy/fe-stackgen-run/dns.yaml`). Rooms live in memory, so keep **one replica**.
-`overlays/civo/` (the old home on `fe-stackgen-run`) is retired and kept for rollback: that Deployment is scaled to 0.
+## Deploying (home cluster, https://hal9000.srclos.zone)
+Since 2026-12-08 the 9000 runs only in the home cluster (srclos-zone), on the LAN at https://hal9000.srclos.zone.
+Its manifests live in srclos-net/stephgen (`shared/home/srclos-zone/hal9000`, copied from `deploy/base` here), and
+Argo CD (app `stephgen-home-hal9000`) applies them; bump the image tag there. Rooms live in memory, so keep **one
+replica**. Until then it ran on Civo (9000.stackgen.run on `fe-apps-discovery-one`, and the booth game beside it);
+those overlays were removed (appcd-dev/stackgen-incidents#9) and are in git history.
 
 ```
 # build + push (Apple container CLI; the cluster is amd64)
 container build --arch amd64 -t docker.io/srclosson/hal9000:<tag> .
 container image push docker.io/srclosson/hal9000:<tag>
-# bump newTag in deploy/overlays/discovery/kustomization.yaml, then
-KUBECONFIG=~/.kube/config.discovery-one kubectl apply -k deploy/overlays/discovery
 ```
 
-Secrets are never committed. They live in the `hal9000-keys` Secret, created once in the cluster
-(the pod still runs without it: scripted replies, browser speech). It currently holds `COMFYUI_TOKEN`;
-add keys with `--from-literal` the same way:
+Secrets are never committed. They live in the `hal9000-keys` Secret, created in the cluster (the pod still runs
+without it: scripted replies, browser speech). Recreate it with every key it should hold, then restart:
 
 ```
-KUBECONFIG=~/.kube/config.discovery-one kubectl -n hal9000 create secret generic hal9000-keys \
-  --from-literal=COMFYUI_TOKEN=... --from-literal=ANTHROPIC_API_KEY=sk-ant-... \
+kubectl -n hal9000 create secret generic hal9000-keys \
+  --from-literal=SESSION_SECRET=... --from-literal=OIDC_CLIENT_SECRET=... --from-literal=INCIDENTS_TOKEN=... \
   --dry-run=client -o yaml | kubectl apply -f -
-KUBECONFIG=~/.kube/config.civo kubectl -n hal9000 rollout restart deploy/hal9000
+kubectl -n hal9000 rollout restart deploy/hal9000
 ```
 
-The Civo overlay uses the cluster's Ollama (`glm-5.3:cloud` via `http://ollama.ollama.svc.cluster.local/v1`, the same
-server as https://ollama.stackgen.run). Switch LLMs or the voice by editing the `hal9000-config` literals in
-`deploy/overlays/civo/kustomization.yaml`.
-
-**ArgoCD:** once this is in git, set `repoURL` in `deploy/argocd/application.yaml` and apply it to the `argocd` namespace.
-The secret stays out of git; move it to Sealed Secrets or External Secrets later if you want it managed too.
+The LLM is chosen in Settings → Mind (stored in StackGen Incidents), or set `LLM_API_KEY` in `hal9000-keys`.

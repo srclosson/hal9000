@@ -15,7 +15,7 @@ const ISSUER = (process.env.OIDC_ISSUER ?? '').replace(/\/?$/, '/');
 const CLIENT_ID = process.env.OIDC_CLIENT_ID;
 const CLIENT_SECRET = process.env.OIDC_CLIENT_SECRET;
 const SECRET = process.env.SESSION_SECRET;
-const PUBLIC_URL = (process.env.PUBLIC_URL ?? '').replace(/\/$/, '');   // e.g. https://9000.stackgen.run
+const PUBLIC_URL = (process.env.PUBLIC_URL ?? '').replace(/\/$/, '');   // e.g. https://hal9000.srclos.zone
 
 export const enabled = !!(process.env.OIDC_ISSUER && CLIENT_ID && CLIENT_SECRET && SECRET);
 
