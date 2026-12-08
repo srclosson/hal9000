@@ -4,7 +4,7 @@ resources:
   - ../../base
 images:
   - name: docker.io/srclosson/hal9000
-    newTag: 0.32.1
+    newTag: 0.44.1-59bfb07-20261108
 patches:
   - path: ingress.yaml
 # HAL aboard Discovery One: cluster fe-apps-discovery-one (kubeconfig ~/.kube/config.discovery-one), alongside the
