@@ -341,14 +341,9 @@ Settings → Capabilities → Deployer token:
 
 The deployer cannot approve: shipping is decided only on a monitor of the real 9000.
 
-The deployer is `.github/workflows/preview.yml` (here, and the same in srclosson/discovery-one), with
-`.github/preview/hal.mjs` for the calls above. It builds the PR's image, applies `deploy/overlays/preview` pinned to its
-digest in namespace `hal9000-pr-<n>` (`HAL_PREVIEW=1`, at `pr-<n>.9000.stackgen.run`), runs the evals against the
-preview and production (`EVAL_REPORT` names the report), and records the URL, digest and scores on the PR and here;
-closing the PR removes it, and every 30 minutes it removes previews the 9000 no longer wants. Its cluster access is
-`deploy/preview-access/previewers.yaml` (draft): service accounts that can create, use and delete only
-`hal9000-pr-<n>` / `discovery-pr-<n>` namespaces, enforced by a ValidatingAdmissionPolicy. Rolling out what was
-approved (`wants: ship`) is not automated yet.
+Previews are off for now (AIOS-3320): the 9000 runs only in the home cluster (hal9000.srclos.zone), which GitHub-hosted
+runners can't reach, so there is no deployer and pull requests are tried there by hand. The deployer API above and
+preview mode below stay, so a deployer (for example CI on a runner inside that cluster) can bring previews back.
 
 ### Preview mode (`HAL_PREVIEW=1`)
 A preview 9000 sees what the real one sees and changes nothing: only read tools are offered and changing calls are
