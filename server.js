@@ -103,13 +103,15 @@ async function settingsApi(req, res, url) {
       await config.save(b?.values, `${person} (HAL 9000 settings)`);
       return send(200, { values: config.forPage(), mind: mindName() });
     }
-    // MCP servers: passed through to StackGen Incidents, acting for the signed-in person.
+    // MCP servers: passed through to StackGen Incidents, acting for the signed-in person. Incidents accepts a change
+    // only when that person (named by email) is an admin there (AIOS-3313), and its refusal comes back as it is.
     if (url.pathname.startsWith('/api/mcp-servers')) {
       if (req.method !== 'GET' && !person) return send(403, { error: 'only a signed-in person can change MCP servers' });
-      return send(200, await config.mcp(url.pathname.slice('/api/mcp-servers'.length), { method: req.method, body: b, actor: `${person ?? 'HAL 9000'} (HAL 9000 settings)` }));
+      const actorEmail = auth.enabled && !u.automation ? u.email : undefined;
+      return send(200, await config.mcp(url.pathname.slice('/api/mcp-servers'.length), { method: req.method, body: b, actor: `${person ?? 'HAL 9000'} (HAL 9000 settings)`, actorEmail }));
     }
     send(404, { error: 'not found' });
-  } catch (err) { send(400, { error: err.message }); }
+  } catch (err) { send(err.status === 403 ? 403 : 400, { error: err.message }); }
 }
 
 // ---- capability requests: the deployer's API ----
