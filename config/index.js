@@ -123,12 +123,14 @@ export const secretsSet = () => Object.fromEntries(SECRETS.map(k => [k, !!get(k)
 export const pageSchema = () => Object.fromEntries(Object.entries(SCHEMA).map(([k, s]) => [k, s.type === 'secret' ? { ...s, default: '' } : s]));
 export const stored = () => ({ doc: Object.fromEntries(Object.entries(doc).filter(([k]) => !SECRETS.includes(k))), ...meta });
 
-async function call(path, { method = 'GET', body, actor } = {}) {
+// actor: who to record ("Ada (HAL 9000 settings)"). actorEmail: the signed-in person, whom Incidents checks is an
+// admin before it accepts an MCP-server change made with our service token (AIOS-3313). An error keeps the status.
+async function call(path, { method = 'GET', body, actor, actorEmail } = {}) {
   const res = await fetch(`${URL_}${path}`, { method, signal: AbortSignal.timeout(8000),
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}`, ...(actor && { 'X-Actor': actor }) },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}`, ...(actor && { 'X-Actor': actor }), ...(actorEmail && { 'X-Actor-Email': actorEmail }) },
     body: body && JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(data.error ?? `HTTP ${res.status}`), { status: res.status });
   return data;
 }
 
