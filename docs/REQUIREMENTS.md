@@ -223,7 +223,7 @@ Being tried out to see how the workflow feels: everything a task says, shows or 
 
 ### 4.2b The pod bay doors game (booth only)
 
-A KubeCon booth easter egg, run only by a separate deployment (`deploy/overlays/game`, https://9000-game.stackgen.run, `GAME_MODE=on`) against a copy of the ship (`discovery-game`, `SHIP_GAME=on`). The real 9000 and the real ship never run it.
+A KubeCon booth easter egg, run only by a separate deployment (`GAME_MODE=on`; it ran at 9000-game.stackgen.run until 2026-12-08) against a copy of the ship (`discovery-game`, `SHIP_GAME=on`). The real 9000 and the real ship never run it.
 
 | ID | Requirement | Status |
 |---|---|---|
@@ -238,7 +238,7 @@ A KubeCon booth easter egg, run only by a separate deployment (`deploy/overlays/
 
 | ID | Requirement | Status |
 |---|---|---|
-| R4.19 | OIDC sign-in (Authentik) for pages, WebSocket and speech clips; signed-cookie sessions; eye paired by a 15-minute signed pass in the QR code; off when unconfigured. Live on 9000.stackgen.run since 2026-10-20 (Authentik application `hal9000`). | ✅ |
+| R4.19 | OIDC sign-in (Authentik) for pages, WebSocket and speech clips; signed-cookie sessions; eye paired by a 15-minute signed pass in the QR code; off when unconfigured. On the home cluster through Argo CD's Dex (static client `hal9000`). | ✅ |
 | R4.20 | Machine access by `AUTOMATION_TOKEN` (bearer), identity `automation`, logged per connection, not named to the model as the asker; used by evaluations (`EVAL_TOKEN`). | ✅ |
 | R4.21 | StackGen Incidents tools (open, list, update, note) acting for the asker; evidence attached on open; offer but never open unasked. | ✅ |
 | R4.22 | Retrieved memory (≤500 tokens) in every investigation; `recall_memory`; never invent a fix that isn't recorded. | ✅ |
@@ -268,10 +268,10 @@ A KubeCon booth easter egg, run only by a separate deployment (`deploy/overlays/
 | R6.2 | Node server: static files, WebSocket relay (`/ws`), pairing QR (`/qr.svg`), pairing host (`/api/lan`), health check (`/healthz`). | ✅ |
 | R6.3 | Behind an ingress the pairing QR uses the public hostname; on localhost it uses the machine's LAN address. | ✅ |
 | R6.4 | Ships live in server memory, so the deployment runs **one replica**. | ✅ |
-| R6.5 | Live at **https://9000.stackgen.run** on the Civo cluster (Traefik ingress, cert-manager `letsencrypt-prod`, external-dns). | ✅ |
-| R6.6 | Kustomize manifests: cluster-neutral `deploy/base`, cluster-specific `deploy/overlays/civo`. LLM and voice settings in a generated ConfigMap (`hal9000-config`), secrets in an out-of-band Secret (`hal9000-keys`: `COMFYUI_TOKEN`, optional API keys). | ✅ |
-| R6.7 | Ready for ArgoCD: `deploy/argocd/application.yaml` points at the Civo overlay once the repo is in git. | 🔜 (repo not pushed yet) |
-| R6.7a | Kiosk use: `open -na "Google Chrome" --args --kiosk --user-data-dir="$HOME/.chrome-9000" "https://9000.stackgen.run/monitor?bare=1"` gives a monitor with no browser UI at all. | ✅ |
+| R6.5 | Runs on the home cluster at **https://hal9000.srclos.zone** (LAN, Cilium Gateway). On Civo (9000.stackgen.run) until 2026-12-08. | ✅ |
+| R6.6 | Kustomize manifests: cluster-neutral `deploy/base`, the home cluster's copy in srclos-net/stephgen (`shared/home/srclos-zone/hal9000`). LLM and voice settings in a generated ConfigMap (`hal9000-config`), secrets in an out-of-band Secret (`hal9000-keys`: `COMFYUI_TOKEN`, optional API keys). | ✅ |
+| R6.7 | Deployed by Argo CD (app `stephgen-home-hal9000`, from srclos-net/stephgen). | ✅ |
+| R6.7a | Kiosk use: `open -na "Google Chrome" --args --kiosk --user-data-dir="$HOME/.chrome-9000" "https://hal9000.srclos.zone/monitor?bare=1"` gives a monitor with no browser UI at all. | ✅ |
 | R6.8 | Images: `docker.io/srclosson/hal9000:<semver>`, built for amd64 with the Apple `container` CLI. | ✅ |
 
 ## 7. Open questions
