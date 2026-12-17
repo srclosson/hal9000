@@ -103,12 +103,12 @@ test('scope filters reach structured layers, never opaque ones, and a layer\'s o
 
 test('diffs are recorded, undone and redone exactly', () => {
   const v0 = toView(SPECS[1]);
-  const v1 = applyDiff(v0, [{ op: 'set', path: ['layers', 1, 'fn'], value: 'rate' }, { op: 'set', path: ['scope', 'window'], value: 360 }], { by: 'Stephanie Closson', why: 'rate it, six hours' });
+  const v1 = applyDiff(v0, [{ op: 'set', path: ['layers', 1, 'fn'], value: 'rate' }, { op: 'set', path: ['scope', 'window'], value: 360 }], { by: 'Pat Example', why: 'rate it, six hours' });
   assert.equal(v1.layers[1].fn, 'rate');
   assert.equal(toPanel(v1).layers[1].query, 'rate(ship_ae35_signal_dbm[5m])');
   assert.equal(toPanel(v1).window, 360);
   assert.equal(v1.history.length, 1);
-  assert.equal(v1.history[0].by, 'Stephanie Closson');
+  assert.equal(v1.history[0].by, 'Pat Example');
   const v2 = applyDiff(v1, [{ op: 'add', path: ['layers', '-'], value: { id: 'L3', source: 'metrics', role: 'y', metric: 'ship_ae35_bit_error_rate' } }], { by: 'HAL 9000', why: 'errors too' });
   assert.equal(v2.layers.length, 3);
   const back = undo(undo(v2));

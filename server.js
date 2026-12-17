@@ -9,7 +9,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
-import { respond, mindName, forget, digIn, lastUsage } from './brain.js';
+import { respond, mindName, digIn, lastUsage } from './brain.js';
 import * as scorecard from './scorecard/index.js';
 import * as knowhow from './knowhow/index.js';
 import { addMetrics } from './telemetry/index.js';
@@ -47,7 +47,6 @@ import * as self from './self/index.js';
 import * as capabilities from './capabilities/index.js';
 import * as held from './held/index.js';
 import * as tasks from './tasks/index.js';
-import * as game from './game/index.js';
 import { PREVIEW } from './preview.js';
 import * as resume from './resume/index.js';
 import { VERSION } from './identity/index.js';
@@ -213,7 +212,8 @@ const server = http.createServer(observeHttp(async (req, res) => {
     const local = /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(req.headers.host ?? '');
     res.writeHead(200, { 'Content-Type': MIME['.json'] });
     // pair: a short-lived pass for the eye QR code, so the phone is signed in as whoever scanned it.
-    return res.end(JSON.stringify({ host: local ? `${lanAddress()}:${PORT}` : req.headers.host, pair: auth.pairToken(auth.user(req)) }));
+    // Listening on this computer only (sign-in off, no OPEN_ACCESS): the phone can't reach it at any address.
+    return res.end(JSON.stringify({ host: local ? (HOST ? null : `${lanAddress()}:${PORT}`) : req.headers.host, pair: auth.pairToken(auth.user(req)) }));
   }
 
   let file = url.pathname === '/' ? '/index.html' : url.pathname;
@@ -431,7 +431,7 @@ function converse(r, code, text, tz, about, person, written = false) {
     const tour = boards.takeTour(code), id = boards.activeId(code), b = boards.current(code);
     // A board this answer put up (or changed) becomes a chip in the chat that brings it back.
     // A person's question is a case on the scorecard; its chat entry carries the case, for thumbs up or down.
-    const scored = !text.startsWith('[Automatic') && !game.enabled() ? scorecard.record('answer', { room: code, about: text, ...(lastUsage(code) ?? {}) }) : null;
+    const scored = !text.startsWith('[Automatic') ? scorecard.record('answer', { room: code, about: text, ...(lastUsage(code) ?? {}) }) : null;
     const extra = { steps, ...(scored && { case: scored.id }), ...(hooks.cards.length && { cards: hooks.cards }), ...(written && { format: 'markdown' }), ...(id && b && (id !== boardBefore || steps.length) && { board: { id, title: b.title, story: !!b.story } }) };
     if (tour?.length) reply = sayTour(r, tour, reply, extra, code);
     else say(r, reply, false, extra);
@@ -514,18 +514,18 @@ setInterval(async () => {
 }, 60_000).unref();
 
 // Open incidents, for the monitors' incident button: the alarm's own first, then by severity. Checked every 30 s.
-const INCIDENTS_PUBLIC = (process.env.INCIDENTS_PUBLIC_URL || 'https://incidents.stackgen.run').replace(/\/$/, '');
+const INCIDENTS_PUBLIC = (process.env.INCIDENTS_PUBLIC_URL ?? '').replace(/\/$/, '');   // where people open it; empty: no links
 let incidentsShown = '', incidentsState = null;   // the last list sent, for ships that join later
 setInterval(async () => {
   if (!incidentsApi.available()) return;
   const list = await incidentsApi.listOpen().catch(() => null);
   if (!list) return;
   const open = list.slice(0, 8).map(i => ({ ref: i.ref, title: i.title, severity: i.severity, status: i.status, at: i.created_at,
-    alertUid: i.alert_uid, ackBy: i.acknowledged_by, url: `${INCIDENTS_PUBLIC}/incidents/${i.ref}` }));
+    alertUid: i.alert_uid, ackBy: i.acknowledged_by, url: INCIDENTS_PUBLIC ? `${INCIDENTS_PUBLIC}/incidents/${i.ref}` : null }));
   const json = JSON.stringify(open);
   if (json === incidentsShown) return;
   incidentsShown = json;
-  incidentsState = { open, total: list.length, home: INCIDENTS_PUBLIC };
+  incidentsState = { open, total: list.length, home: INCIDENTS_PUBLIC || null };
   for (const [, ship] of rooms) setState(ship, { incidents: incidentsState });
 }, 30_000).unref();
 
@@ -547,22 +547,21 @@ const planView = p => p && ({ id: p.id, title: p.title, problem: p.problem, stat
   steps: p.steps.map(s => ({ tool: s.tool, server: s.server, args: s.args, why: s.why, status: s.status, result: s.result })),
   expected: p.expected, risk: p.risk, verify: p.verify, undo: p.undo, createdAt: p.createdAt, expiresAt: p.expiresAt, decidedBy: p.decidedBy, note: p.note });
 const SPOKEN = {
-  approved: p => (game.enabled() ? 'Running it.' : `Approved by ${p.decidedBy}. Running plan ${p.id}.`),
+  approved: p => `Approved by ${p.decidedBy}. Running plan ${p.id}.`,
   rejected: p => `Understood. Plan ${p.id} is withdrawn; nothing was changed.`,
   expired: p => `Plan ${p.id} expired without a decision; nothing was changed.`,
   failed: p => `Plan ${p.id} failed. ${p.note ?? ''}${p.undo?.length ? ' The undo is ready to propose from the plan card.' : ''}`,
   done: p => {
     // A step can "run" and still be turned down by the system it addressed (a device refusing a command): say so first.
     const no = p.steps.map((s, i) => ({ i, m: String(s.result ?? '').match(/"status"\s*:\s*"(refused|failed)"[\s\S]*?"result"\s*:\s*"([^"]*)"/) })).find(x => x.m);
-    if (no) return game.enabled() ? no.m[2] : `Plan ${p.id} ran, but step ${no.i + 1} was ${no.m[1]}: ${no.m[2]}`;
-    if (game.enabled()) return 'Done.';   // the booth: the players see what happened on the monitors
+    if (no) return `Plan ${p.id} ran, but step ${no.i + 1} was ${no.m[1]}: ${no.m[2]}`;
     return `Plan ${p.id} has run. ${p.expected ? `I have no automatic check, so watch for: ${p.expected}` : ''}`;
   },
   verified: p => `Plan ${p.id} worked: the check held, at ${+Number(p.verify.now).toPrecision(3)} against ${p.verify.expect} ${p.verify.value}.`,
   unverified: p => `Plan ${p.id} ran, but the expected change has not shown after ${p.verify.minutes} minutes (now ${Number.isFinite(p.verify.now) ? +Number(p.verify.now).toPrecision(3) : 'no data'}).${p.undo?.length ? ' The undo is ready to propose from the plan card.' : ''}`,
 };
 fixes.onChange(p => {
-  if (!game.enabled()) { scorecard.plan(p); knowhow.planChanged(p); }   // a plan that followed a runbook becomes a Know-how case
+  scorecard.plan(p); knowhow.planChanged(p);   // a plan that followed a runbook becomes a Know-how case
   const r = rooms.get(p.room);
   if (!r) return;
   setState(r, { plan: planView(p) });
@@ -682,7 +681,7 @@ aiden.onUpdate(run => {
   const extra = { via: 'Aiden', ...(run.url && { link: run.url }), ...(aiden.finished(run) && { full: run.summary }) };
   for (const [code, r] of rooms) if (r.clients.size && (r.announced?.has(run.uid) || showsAiden(code, run.uid))) sayWhenQuiet(r, text, 0, extra);
   // Then a critical review of it, against the live data; shortfalls are filed for engineering and said in one line.
-  if (!run.reviewed && !game.enabled()) {
+  if (!run.reviewed) {
     run.reviewed = true;
     aidenReview.review(run, { digIn }).then(v => {
       console.log(`Aiden review of "${run.title}": ${v ? `${v.verdict}${v.ref ? `, ${v.action} ${v.ref}` : ''}` : 'no conclusion'}`);
@@ -750,47 +749,6 @@ tasks.onUpdate((t, event) => {
   if (!r) return;
   setState(r, { tasks: tasks.forScreen(t.room) });
   if (r.clients.size && t.finishedAt && !t.delivered) deliverTask(r, t.room, t);
-});
-
-// The pod bay doors game, on the booth's 9000 only (GAME_MODE=on; game/index.js). The trigger and the result are
-// scripted lines; everything in between is the 9000 investigating with the ship's tools, as on any day.
-if (game.enabled()) { alertRules.setExtra(game.rules); boards.setShipSource(game.query); }
-function playGame(r, code, text, by) {
-  if (game.isReset(text)) return game.reset().then(() => say(r, 'The game is reset. Ask me to open the pod bay doors when you are ready.'));
-  game.start(code, by)
-    .then(ok => {
-      if (!ok) return;
-      say(r, 'I\'m sorry, Dave. I\'m afraid I can\'t do that.');
-      sayWhenQuiet(r, `You have ${config.get('game.minutes')} minutes.`);
-    })
-    .catch(err => say(r, `The game is not available right now: ${err.message}.`));
-}
-game.onUpdate((event, g, extra) => {
-  const r = rooms.get(g.room);
-  if (!r) return;
-  if (event === 'start') {   // a fresh start for each group of players: no memory of the last game
-    forget(g.room);
-    r.chat = [];
-    broadcast(r, { type: 'chat', history: [] });
-    boards.stop(g.room, msg => broadcast(r, msg));
-  }
-  if (event === 'reset') { setState(r, { game: null, alarm: null }); return; }
-  setState(r, { game: game.forScreen() });
-  if (!r.clients.size) return;
-  if (event === 'alerts') {
-    const lead = extra[0];
-    setState(r, { alarm: { uid: lead.uid, title: lead.title, severity: lead.labels.severity, cluster: null, since: Date.now() } });
-    // The players do the investigating: the alert is announced in a line (the alarm bar shows it), nothing more.
-    sayWhenQuiet(r, `Alert: ${lead.title}.`);
-  } else if (event === 'resolved') {
-    if (r.state.alarm?.uid === extra) setState(r, { alarm: null });
-  } else if (event === 'won') {
-    setState(r, { alarm: null });
-    say(r, `The pod bay doors are open. You did it in ${game.clock(g.elapsed)}.`);
-  } else if (event === 'lost') {
-    setState(r, { alarm: null });
-    say(r, 'Time is up. The pod bay doors stay shut.');
-  }
 });
 
 async function recordAiden(run, mins, ref) {
@@ -894,10 +852,7 @@ wss.on('connection', (ws, req) => {
       const text = msg.text.slice(0, 500);
       const asked = typeof msg.about === 'string' ? msg.about.slice(0, 3).toUpperCase() : undefined;
       broadcast(r, { type: 'heard', text, about: asked });
-      chat(r, { from: 'you', text, about: asked, spoken: ws.role === 'eye', by: game.enabled() ? 'Dave Bowman' : auth.enabled && !ws.user.automation ? ws.user.name : undefined });
-      // The booth game (game/index.js): "open the pod bay doors" starts it, "reset the game" resets it.
-      if (game.enabled() && (game.isReset(text) || (game.isTrigger(text) && game.current().phase !== 'playing')))
-        return playGame(r, code, text, auth.enabled && !ws.user.automation ? ws.user.name : undefined);
+      chat(r, { from: 'you', text, about: asked, spoken: ws.role === 'eye', by: auth.enabled && !ws.user.automation ? ws.user.name : undefined });
       // Display commands ("return to the overview") skip the LLM: move the monitors, then acknowledge.
       const cmd = parseCommand(text);
       if (cmd?.ack) return acknowledge(r, auth.enabled && !ws.user.automation ? ws.user.name : undefined);
@@ -1054,7 +1009,7 @@ let homeStarted = false, watchStarted = false;
 function startWatchers() {
   if (!homeStarted) homeStarted = home.start({ digIn, onChange: spec => { boards.setHome(spec); for (const code of rooms.keys()) sendViews(code); } });
   // An alert firing or resolving changes what matters most: recompose the situation board straight away.
-  if (!watchStarted && !PREVIEW && !game.enabled()) watchStarted = watch.start({   // a preview announces nothing; the booth game announces its own
+  if (!watchStarted && !PREVIEW) watchStarted = watch.start({   // a preview announces nothing
     onFire: fired => { announceFiring(fired); home.recompose(); },
     onResolve: rule => { announceResolved(rule); home.recompose(); },
   });
@@ -1066,10 +1021,16 @@ mcp.start()
   .then(startWatchers)
   .catch(err => console.error('MCP:', err.message));
 
-server.listen(PORT, () => {
+// Sign-in off: this computer only, unless OPEN_ACCESS=1 (auth.js listenHost).
+const { host: HOST, open: OPEN } = auth.listenHost();
+server.listen(...(HOST ? [PORT, HOST] : [PORT]), () => {
   console.log(`SAL 9000 online. Mind: ${mindName()}. Voice: ${tts.voiceName}`);
   console.log(`  Monitor (this computer): http://localhost:${PORT}/monitor`);
-  console.log(`  On your network:         http://${lanAddress()}:${PORT}/`);
+  if (HOST) {
+    console.log(`  Sign-in is off, so only this computer can connect (${HOST}:${PORT}). For a phone or other screens on your`);
+    console.log('  network, configure sign-in (OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, SESSION_SECRET) or set OPEN_ACCESS=1.');
+  } else console.log(`  On your network:         http://${lanAddress()}:${PORT}/`);
+  if (OPEN) console.warn('  WARNING: sign-in is off and OPEN_ACCESS=1: anyone who can reach this port can use it.');
 });
 
 // Stop accepting work, drain requests/connections, then flush all signals within the pod's grace period.

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { toView, toPanel, applyDiff, undo } from './view.js';
 import { opsFor, accepts, kindOf, unitOf, sharedFilters } from '../public/drops.js';
 
-const drop = (view, zone, item, by = 'Stephanie Closson') => {
+const drop = (view, zone, item, by = 'Pat Example') => {
   const r = opsFor(zone, item, view);
   if (r.refuse) throw new Error(r.refuse);
   return applyDiff(view, r.ops, { by, why: r.why });
@@ -29,7 +29,7 @@ test('a metric dropped on a cluster\'s panel stays in that cluster, on its own s
   assert.equal(l.unit, 'dBm');
   assert.equal(toPanel(v).layers[1].query, 'ship_ae35_signal_dbm{cluster="fe-apps-discovery-one"}');
   assert.equal(toPanel(v).layers[0].query, AE.layers[0].query, 'HAL\'s line is untouched');
-  assert.equal(v.history[0].by, 'Stephanie Closson');
+  assert.equal(v.history[0].by, 'Pat Example');
   assert.match(v.history[0].why, /own scale/);
 });
 

@@ -24,19 +24,14 @@ const applyOverrides = r => { const st = testOverrides()[r?.uid]; return st ? { 
 const RULES_TOOL = 'alerting_manage_rules';
 const NOTES_MAX = 900;
 
-// Alerts that come from elsewhere than Grafana: the booth game's (game/index.js), made from its ship's state. They are
-// listed and described like Grafana's; with no Grafana configured, they are the only ones.
-let extra = null;
-export const setExtra = fn => { extra = fn; };
 const grafana = () => mcp.hasInternal(RULES_TOOL);
-export const available = () => grafana() || !!extra;
+export const available = () => grafana();
 
 // Every alert rule, raw (for the watcher). null when Grafana can't be read.
 export async function allRules() {
-  const more = extra?.() ?? [];
-  if (!grafana()) return extra ? more : null;
+  if (!grafana()) return null;
   const all = await rules({ operation: 'list', rule_limit: 500 });
-  return Array.isArray(all) ? [...all.map(applyOverrides), ...more] : null;
+  return Array.isArray(all) ? all.map(applyOverrides) : null;
 }
 
 async function rules(args) {

@@ -35,7 +35,6 @@ COPY self ./self
 COPY capabilities ./capabilities
 COPY held ./held
 COPY tasks ./tasks
-COPY game ./game
 COPY scorecard ./scorecard
 COPY knowhow ./knowhow
 COPY confidence ./confidence

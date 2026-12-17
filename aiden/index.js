@@ -64,7 +64,7 @@ export const active = () => [...runs.values()];
 // "draft" is a finished result awaiting review, but only once it carries a summary.
 const TERMINAL = new Set(['completed', 'failed', 'unmatched', 'error', 'cancelled']);
 const done = run => TERMINAL.has(run.status) || (run.status === 'draft' && !!run.summary);
-const absolute = u => (u && u.startsWith('/') ? `${(process.env.AIDEN_URL || 'https://stage.dev.stackgen.com').replace(/\/$/, '')}${u}` : u ?? null);
+const absolute = u => (u && u.startsWith('/') && process.env.AIDEN_URL ? `${process.env.AIDEN_URL.replace(/\/$/, '')}${u}` : u ?? null);
 
 // Start (or join) an Aiden investigation of a Grafana alert rule { uid, title, labels }. Returns its run.
 export function investigate(rule, { operator } = {}) {

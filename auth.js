@@ -1,5 +1,6 @@
-// Sign-in with OpenID Connect (Authentik at auth.stackgen.run in the Civo deployment).
-// Off unless OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET and SESSION_SECRET are set (local dev stays open).
+// Sign-in with OpenID Connect (any provider: Authentik, Keycloak, Dex, Okta, Google…).
+// On when OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET and SESSION_SECRET are all set; setting only some of them is
+// refused at start. Off, the server listens on this computer only, unless OPEN_ACCESS=1 (see listenHost below).
 //
 //   /auth/login?next=/monitor   → the identity provider (authorization code flow with PKCE)
 //   /auth/callback              → back here; the session is a signed cookie (no server-side store)
@@ -15,9 +16,29 @@ const ISSUER = (process.env.OIDC_ISSUER ?? '').replace(/\/?$/, '/');
 const CLIENT_ID = process.env.OIDC_CLIENT_ID;
 const CLIENT_SECRET = process.env.OIDC_CLIENT_SECRET;
 const SECRET = process.env.SESSION_SECRET;
-const PUBLIC_URL = (process.env.PUBLIC_URL ?? '').replace(/\/$/, '');   // e.g. https://hal9000.srclos.zone
+const PUBLIC_URL = (process.env.PUBLIC_URL ?? '').replace(/\/$/, '');   // e.g. https://hal9000.example.com
 
-export const enabled = !!(process.env.OIDC_ISSUER && CLIENT_ID && CLIENT_SECRET && SECRET);
+const SIGN_IN_VARS = ['OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'SESSION_SECRET'];
+
+// Sign-in is all or nothing: a half-configured sign-in is a mistake, and treating it as "off" would leave the app open.
+export function signInConfigured(env = process.env) {
+  const set = SIGN_IN_VARS.filter(k => env[k]);
+  if (set.length && set.length < SIGN_IN_VARS.length) {
+    throw new Error(`Sign-in is only partly configured: set ${SIGN_IN_VARS.filter(k => !env[k]).join(', ')} as well, or unset ${set.join(', ')}.`);
+  }
+  return set.length === SIGN_IN_VARS.length;
+}
+
+// Where the server listens. With sign-in, on every interface. Without it, whoever reaches the port can use the app, so
+// only this computer (127.0.0.1), unless OPEN_ACCESS=1 opts in to every interface (a trusted home network, a phone as
+// the eye). Returns { host, open }: host undefined means every interface; open means reachable with no sign-in.
+export function listenHost(env = process.env) {
+  if (signInConfigured(env)) return { host: undefined, open: false };
+  if (env.OPEN_ACCESS === '1') return { host: undefined, open: true };
+  return { host: '127.0.0.1', open: false };
+}
+
+export const enabled = signInConfigured();
 
 const SESSION = 'hal9000_session', FLOW = 'hal9000_oidc';
 const SESSION_S = 12 * 3600;          // a monitor signs in again after 12 hours
