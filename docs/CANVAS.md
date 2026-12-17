@@ -81,7 +81,7 @@ view = {
   title, caption,
   scope: {                       // applies to every layer unless a layer overrides it
     window: '-60m',              // or { from, to }; ISO or relative
-    filters: [{ label: 'cluster', op: '=', value: 'fe-apps-discovery-one' }],
+    filters: [{ label: 'cluster', op: '=', value: 'retail' }],
   },
   layers: [{
     id: 'L1',
@@ -101,7 +101,7 @@ view = {
   mark: 'auto',                  // auto | line | area | step | bars | points | heatmap | histogram | …
   refs: [], spans: [], callouts: [], events: [],   // as today
   headline: { show: 'last' },
-  history: [{ at, by: 'Stephanie Closson' | 'HAL 9000', diff, why }],
+  history: [{ at, by: 'Pat Example' | 'HAL 9000', diff, why }],
 }
 ```
 
