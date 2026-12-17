@@ -2,6 +2,13 @@
 
 HAL/SAL 9000 as a PWA. Full behaviour (modes, views, hotkeys, voice commands) is specified in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). A phone is the **eye**. Computers and tablets are **monitors**. They stay in sync through a small Node WebSocket server.
 
+![Ship systems in Descriptive view](screenshots/Screenshot-Systems.png)
+
+| | |
+|---|---|
+| ![A live board: a latency panel on the situation board, compared with yesterday](screenshots/Screenshot-Board.png) | ![An incident story: error rates by service, error logs, what changed and the next step](screenshots/Screenshot-Pods.png) |
+| ![The plain dashboard (`/dashboard`): the same boards without the fiction, with a chat for questions](screenshots/Screenshot-Dashboard.png) | ![Full mode, Simple view](screenshots/Screenshot-Front.png) |
+
 ```
 npm install
 cp .env.example .env   # add your ANTHROPIC_API_KEY

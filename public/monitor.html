@@ -432,7 +432,7 @@
   #tip { position: fixed; z-index: 9; pointer-events: none; max-width: min(420px, 60vw); padding: 8px 10px 9px;
     background: rgba(10, 10, 26, .92); border: 1px solid rgba(244,244,244,.35); color: #f4f4f4;
     font: 12px/1.45 var(--font-mono, monospace); letter-spacing: .02em; }
-  #tip[hidden] { display: none; }
+  #tip[hidden], #tip:empty { display: none; }   /* empty until the first hover */
   #tip b { display: block; font-family: var(--font-wide); font-weight: 400; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: rgba(244,244,244,.7); margin-bottom: 4px; }
   #tip div { display: flex; justify-content: space-between; gap: 18px; }
   #tip div i { font-style: normal; }
