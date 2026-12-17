@@ -178,7 +178,7 @@ so they are instant and work with any model. The computer confirms each one alou
 | R4.5 | Replies are cleaned for speech: `<think>` blocks, code fences and markdown symbols are removed. | ✅ |
 | R4.6 | **Pluggable LLM**, chosen by environment variables: `anthropic` (Claude), `openai` (any OpenAI-compatible API: OpenAI, Ollama, LiteLLM, vLLM…), or `scripted`. | ✅ |
 | R4.7 | If no provider is configured, or a call fails, the computer answers with scripted in-character lines instead of going silent. | ✅ |
-| R4.8 | The Civo deployment uses the cluster's Ollama with `glm-5.3:cloud`. | ✅ |
+| R4.8 | Any OpenAI-compatible endpoint (Ollama, vLLM, LiteLLM) works as well as Anthropic and OpenAI. | ✅ |
 | R4.9 | **Concurrent questions:** a question asked while another is in progress runs in parallel as a side turn on a copy of the history so far (told the other question is handled separately); a third waits. The side exchange is appended to the history as text after the main turn. | ✅ |
 | R4.10 | The eye queues answers in arrival order instead of cutting one off; holding lines are dropped while an answer plays; a lens tap clears the queue. | ✅ |
 | R4.11 | Conversation turns take priority: background LLM work (curation, drilldown suggestions) waits while a turn is running (suggestions are skipped after 25 s). Each turn logs total time, model calls and time, tokens in/out, and tool count and time. If the model still wants tools after the last round, it is asked once more, without tools, for a conclusion from what it found. | ✅ |
@@ -191,7 +191,7 @@ so they are instant and work with any model. The computer confirms each one alou
 | R4.10 | Servers are configured in `MCP_SERVERS` (in the Secret). Each has a tool allowlist; without one, only read-only tools are offered. | ✅ |
 | R4.11 | While a tool runs, the eye says "One moment." once (without reopening the microphone in talk mode) and the monitors show what is happening ("Searching the web for…"). | ✅ |
 | R4.12 | Answers built on tool results stay spoken and in character: no URLs, citations or lists read aloud. Up to 4 tool rounds; results trimmed to 6,000 characters; a failed tool is reported to the model so it can recover. | ✅ |
-| R4.13 | Connected: Exa (`web_search_exa`, `web_fetch_exa`; its slow research agent is deliberately not offered) and Grafana for the acme estate (8 read-only tools: Prometheus/Loki queries, metric and label discovery, dashboards; write tools such as update_dashboard and create_incident are excluded). | ✅ |
+| R4.13 | Connected: Exa (`web_search_exa`, `web_fetch_exa`; its slow research agent is deliberately not offered) and Grafana (8 read-only tools: Prometheus/Loki queries, metric and label discovery, dashboards; write tools such as update_dashboard and create_incident are excluded). | ✅ |
 | R4.13a | The computer never invents facts about systems, metrics or data: without a tool result it says it cannot see them. | ✅ |
 | R4.13b | Each MCP server can carry a `hint` for the model (datasource ids, naming conventions, which signals are meaningful). | ✅ |
 | R4.14 | Tools that change things (send, edit, buy) need a spoken confirmation before they run. | 🔜 |
@@ -206,7 +206,7 @@ so they are instant and work with any model. The computer confirms each one alou
 | R4.14 | **Baselines:** situation signals are compared with 30 min ago and the same time yesterday and classed new / worsening / chronic / steady; chronic halves the score, new adds to it; CHRONIC / NEW tags on the monitors; curation prefers new problems. Trend panels draw yesterday's line (cached 5 min). | ✅ |
 | R4.15 | **Alert coverage:** problems no working rule would catch are reported with a proposed rule; never created automatically. | ✅ |
 | R4.16 | **Quick path:** the opening call of each turn and background work use low reasoning effort (or `LLM_FAST_MODEL`). | ✅ |
-| R4.17 | **Self-observability:** per-turn records (duration, model calls, tokens, tools); `self_check`; optional OTLP traces and metrics. | ✅ (exported via data-recipes-traces-relay to stephgen-medussa) |
+| R4.17 | **Self-observability:** per-turn records (duration, model calls, tokens, tools); `self_check`; optional OTLP traces and metrics. | ✅ |
 | R4.18 | **Evaluations:** `evals/run.mjs` scores live cases (tools, facts, length, time, no fallback) and scenario runs triggered by a person. | ✅ |
 
 ### 4.2a Tasks (trial)
@@ -225,7 +225,7 @@ Being tried out to see how the workflow feels: everything a task says, shows or 
 
 | ID | Requirement | Status |
 |---|---|---|
-| R4.19 | OIDC sign-in (Authentik) for pages, WebSocket and speech clips; signed-cookie sessions; eye paired by a 15-minute signed pass in the QR code; off when unconfigured. On the home cluster through Argo CD's Dex (static client `hal9000`). | ✅ |
+| R4.19 | OIDC sign-in (any provider) for pages, WebSocket and speech clips; signed-cookie sessions; eye paired by a 15-minute signed pass in the QR code. A partial configuration refuses to start; with none, the server listens on 127.0.0.1 unless `OPEN_ACCESS=1`. | ✅ |
 | R4.20 | Machine access by `AUTOMATION_TOKEN` (bearer), identity `automation`, logged per connection, not named to the model as the asker; used by evaluations (`EVAL_TOKEN`). | ✅ |
 | R4.21 | StackGen Incidents tools (open, list, update, note) acting for the asker; evidence attached on open; offer but never open unasked. | ✅ |
 | R4.22 | Retrieved memory (≤500 tokens) in every investigation; `recall_memory`; never invent a fix that isn't recorded. | ✅ |
@@ -255,11 +255,10 @@ Being tried out to see how the workflow feels: everything a task says, shows or 
 | R6.2 | Node server: static files, WebSocket relay (`/ws`), pairing QR (`/qr.svg`), pairing host (`/api/lan`), health check (`/healthz`). | ✅ |
 | R6.3 | Behind an ingress the pairing QR uses the public hostname; on localhost it uses the machine's LAN address. | ✅ |
 | R6.4 | Ships live in server memory, so the deployment runs **one replica**. | ✅ |
-| R6.5 | Runs on the home cluster at **https://hal9000.srclos.zone** (LAN, Cilium Gateway). On Civo (9000.stackgen.run) until 2026-12-08. | ✅ |
-| R6.6 | Kustomize manifests: cluster-neutral `deploy/base`, the home cluster's copy in srclos-net/stephgen (`shared/home/srclos-zone/hal9000`). LLM and voice settings in a generated ConfigMap (`hal9000-config`), secrets in an out-of-band Secret (`hal9000-keys`: `COMFYUI_TOKEN`, optional API keys). | ✅ |
-| R6.7 | Deployed by Argo CD (app `stephgen-home-hal9000`, from srclos-net/stephgen). | ✅ |
-| R6.7a | Kiosk use: `open -na "Google Chrome" --args --kiosk --user-data-dir="$HOME/.chrome-9000" "https://hal9000.srclos.zone/monitor?bare=1"` gives a monitor with no browser UI at all. | ✅ |
-| R6.8 | Images: `docker.io/srclosson/hal9000:<semver>`, built for amd64 with the Apple `container` CLI. | ✅ |
+| R6.5 | Runs anywhere Node 24 runs; in Kubernetes behind an ingress with TLS. | ✅ |
+| R6.6 | Kustomize manifests: cluster-neutral `deploy/base`, overlays per cluster set the image, host and settings (docs/DEPLOYING.md). LLM and voice settings in a generated ConfigMap (`hal9000-config`), secrets in an out-of-band Secret (`hal9000-keys`: `COMFYUI_TOKEN`, optional API keys). | ✅ |
+| R6.7a | Kiosk use: `open -na "Google Chrome" --args --kiosk --user-data-dir="$HOME/.chrome-9000" "https://hal9000.example.com/monitor?bare=1"` gives a monitor with no browser UI at all. | ✅ |
+| R6.8 | Container image from the `Dockerfile` (non-root, port 9000, `/healthz`). | ✅ |
 
 ## 7. Open questions
 

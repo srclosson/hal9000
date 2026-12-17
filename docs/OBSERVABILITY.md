@@ -157,3 +157,28 @@ After configuring real collectors:
 5. Check that room query strings, auth callback codes and chat contents are absent from the new instrumentation.
 6. Stop HAL gracefully and verify the final short-lived trace/log batches arrive. Validate collector access
    controls, retention, alerting and production overhead separately before rolling out broadly.
+
+## The 9000 observing itself
+Every turn is recorded (`telemetry/index.js`): duration, model calls and tokens, each tool call's time and success.
+Full-stack instrumentation also covers HTTP and WebSocket traffic, Node runtime metrics, structured correlated
+logs, distributed traces, optional Pyroscope wall/CPU/allocation profiles, and Faro browser observability.
+`self_check` answers "are you operational?" / "why were you slow?" from those numbers. Set
+`OTEL_EXPORTER_OTLP_ENDPOINT` to also export a trace per turn (`conversation.turn` with `llm.call` and `tool.call` child
+spans, GenAI token attributes) and metrics every 30 s (`hal9000.turns`, `hal9000.turn.duration`,
+`hal9000.model.calls`, `hal9000.model.tokens`, `hal9000.tool.calls`) as OTLP/HTTP JSON.
+Point it at the same stack the 9000 watches and its own telemetry is queryable from its own tools: metrics arrive as
+`hal9000_*` with `service_name="hal9000"`, traces under service `hal9000`.
+
+## Confusion: the 9000 watching its own mind
+Every answer gets a **confusion score**, 0 (clear) to 1 (lost), from signs counted while it works
+(`telemetry/index.js`, counted in `brain.js`): long reasoning loops and hitting the round limit, the same tool call
+repeated, calls to tools it does not have (an approval-only tool called directly is a directive conflict), failed
+tools, `find_tools` misses, empty answers that needed a nudge, scripted fallbacks, refusals, proposed fixes that failed
+validation, and **token entropy** where the model reports token probabilities (OpenAI does without reasoning, which is
+how the 9000 calls it with tools; the mean entropy over a reply above 1 nat counts as uncertain). Signs combine as
+independent chances, `1 - Π(1 - weight)^count`, so several small ones add up but never pass 1.
+
+Exported with the rest of its telemetry: `ai_confusion_score` (the worst answer in each 30 s), the `ai_confusion`
+histogram (score per answer), `ai_confusion_signals_total{signal}`, `ai_completion_token_entropy`; each turn's trace
+carries the score and its signs, and everything the 9000 prints goes to Loki as OTLP logs with the trace id of the answer it belongs to (`{service_name="hal9000"}`; `|= "CONFUSION"` for the confused answers). `self_check` reports it ("confusion: median 0.03…"), and a turn scoring 0.5 or more
+is logged as `CONFUSION`. Alert on `ai_confusion_score` to catch a model that is lost.
