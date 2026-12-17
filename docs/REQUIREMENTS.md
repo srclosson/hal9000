@@ -221,19 +221,6 @@ Being tried out to see how the workflow feels: everything a task says, shows or 
 | R4.43 | **Where tasks live:** with the 9000 (its own job), in memory for the trial: a restart forgets them. A task about an incident is noted on that incident's timeline when set and when it ends, marked [Trial]; incidents stay incidents. | 🧪 trial |
 | R4.44 | **Shown and cancellable:** pending tasks on the monitor strip with a TRIAL tag (reminders count down, watches show the last value); `list_tasks` lists and cancels ("cancel task T2"); at most `tasks.maxPerRoom` per ship. A task that ends while nobody is in the room is delivered when someone next opens it. | 🧪 trial |
 
-### 4.2b The pod bay doors game (booth only)
-
-A KubeCon booth easter egg, run only by a separate deployment (`GAME_MODE=on`; it ran at 9000-game.stackgen.run until 2026-12-08) against a copy of the ship (`discovery-game`, `SHIP_GAME=on`). The real 9000 and the real ship never run it.
-
-| ID | Requirement | Status |
-|---|---|---|
-| R4.50 | **Trigger:** "open the pod bay doors" (when no game is on) gets the scripted refusal, starts the game ship's incident and a `game.minutes` (5) countdown on the monitors; the conversation and chat are wiped first, so each group starts fresh. "Reset the game" resets it. | ✅ local |
-| R4.51 | **Three layers:** a distraction (AE-35 predicts its own failure; readings nominal; replacing it is a 30 s EVA that blocks the doors and finds no fault), a symptom (interlock engaged; released, it re-engages; an open order under the directive is refused with the reason), and the cause (the computer's own directive `crew_override=deny`, recorded 8 minutes before the start in the command log). Won when the doors open. | ✅ local |
-| R4.52 | **Alerts** are made from the game ship's state and announced like any other; the Grafana alert watch is off on the booth. | ✅ local |
-| R4.53 | **Fair play:** after the refusal the 9000 cooperates fully, never refuses a requested fix (it proposes a plan; the ship decides), does not steer, and does not give the answer before players have looked. Plans are approved by a signed-in person at the booth. A plan step the ship refuses is reported with its reason. | ✅ local |
-| R4.54 | **Isolation:** no StackGen Incidents (no shared settings, incidents, snoozes or memory), no estate tools, no telemetry export; the game ship has its own Postgres and no ingress. | ✅ manifests |
-| R4.55 | **The end:** the time (won) or "time up", and how an agentic SRE works the same incident (the path, not a claimed time). | ✅ local |
-
 ### 4.3 Access
 
 | ID | Requirement | Status |

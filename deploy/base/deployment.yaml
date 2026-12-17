@@ -16,7 +16,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: hal9000
-          image: docker.io/srclosson/hal9000:latest
+          image: hal9000:latest   # set the registry with kustomize `images:` in your overlay
           ports:
             - name: http
               containerPort: 9000

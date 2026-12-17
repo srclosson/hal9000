@@ -1,5 +1,5 @@
 // Speech through a ComfyUI server running the Chatterbox nodes (ComfyUI_Fill-ChatterBox).
-// Env: COMFYUI_URL (e.g. https://comfyui.stackgen.run), COMFYUI_TOKEN (Bearer token, optional on a private network).
+// Env: COMFYUI_URL (e.g. https://comfyui.example.com), COMFYUI_TOKEN (Bearer token, optional on a private network).
 //
 // Voices were chosen in a listening test (auditions/voices): each is a Chatterbox node plus a reference
 // clip staged in ComfyUI's input folder. The references are demo voices shipped with F5-TTS, not film audio.

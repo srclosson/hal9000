@@ -59,7 +59,7 @@ export async function find(query, max = CONTEXT_RESULTS, minScore = 0) {
 export async function store(fact, { kind = 'fact', cluster, service, by } = {}) {
   const tool = names().store;
   if (!tool || !fact) return false;
-  const metadata = { source: 'hal9000', path: 'stackgen/hal9000', kind, date: new Date().toISOString().slice(0, 10),
+  const metadata = { source: 'hal9000', path: process.env.MEMORY_PATH || 'hal9000', kind, date: new Date().toISOString().slice(0, 10),
     ...(service && { services: [service] }), ...(cluster && { clusters: [cluster] }), ...(by && { by }) };
   const out = await mcp.call(tool, { information: String(fact).slice(0, 2000), metadata, ...storeCollection() }, { internal: true });
   if (/^Error/.test(out)) { console.warn(`Memory: store failed: ${out.slice(0, 160)}`); return false; }

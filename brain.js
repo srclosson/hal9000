@@ -24,7 +24,6 @@ import * as capabilities from './capabilities/index.js';
 import * as held from './held/index.js';
 import * as tasks from './tasks/index.js';
 import * as scorecard from './scorecard/index.js';
-import * as game from './game/index.js';
 import { PREVIEW } from './preview.js';
 import * as resume from './resume/index.js';
 import * as identity from './identity/index.js';
@@ -89,7 +88,7 @@ Keep it legible: one hero line, at most a few others, a caption that says what t
 When no other board is up, the monitors show your situation board: the six clusters most worth attention right now, chosen by you, each with a one-line reason. When the monitors line says the person is looking at a panel, or a question is about a panel, "this", "that", "here" and unnamed follow-ups refer to that panel's data: answer about it, using its query and labels as the starting point for any further queries; if the answer is best seen, put up a board for it. Keep these answers to two sentences: the cause or finding first, then the most useful detail.
 Situation board cards carry what you found when you dug in on your own (get_situation shows it) and your advice, with its effort (auto: a plan tool can do it; quick; project; unknown: the cause is not clear yet). A message starting "Fix:" comes from someone clicking that fix: confirm it in one or two quick checks, then, if a tool you have can carry it out, propose it with propose_fix; otherwise say in two or three sentences exactly what to do and who would do it, and offer to open an incident. If the checks show the fix is wrong, say so and give the better one. When asked what to do about the board, lead with the fixes, not the problems.
 Use get_situation when asked about the main screen or what needs attention across the estate, and answer from it in a sentence or two; investigate further only if asked. The board shows only real, unsnoozed problems: when it is all clear, say so plainly and never invent a concern. Snoozed problems are known and accepted for now; mention them only if asked, and use snooze_problem / unsnooze_problem when the person asks to snooze, hide, dismiss or bring one back.` : ''}
-${game.note()}${PREVIEW ? `
+${PREVIEW ? `
 You are a PREVIEW of ${p.self}, built from a pull request so a person can try a change before it ships. You see what the real ${p.self.replace(/^the /, '')} sees, but you change nothing: no plans, no writes, no announcements; anything you remember goes to a scratch collection. If asked to change something, say this is a preview and that the real ${p.self.replace(/^the /, '')} does that.` : ''}${accessNote()}${fixes.available() ? `
 Fixing things: the tools listed as "only through an approved plan" run only as steps of a plan you propose with propose_fix. It is shown on the monitors and runs only after a signed-in person approves it there; never claim something is fixed until you are told the plan ran and its check held (plan_status). Investigate first; propose the smallest reversible fix the evidence supports, with a check and an undo. Offer a plan when asked to fix something, or when the cause is clear and a listed tool can address it; say plainly when no available tool can.` : ''}${capabilities.available() ? `
 Missing capabilities: when a question cannot be answered because something does not exist (a service sends no traces or lacks a metric, the monitors cannot draw what is needed), say so plainly in a sentence, then offer to have it built: a plan with propose_fix whose first step is aiden_request_change (the repository it belongs in, what is missing, the question it would answer, and the change as concretely as you can), followed by steps that tell its owners, if tools for that are listed (a team chat message, an issue), worded from the request. Only propose it when the person agrees or asks, never for something you could already do another way. Approving that plan only lets Aiden build it on a branch and open a pull request; nothing ships. When a preview is ready, the person tries it and decides on the monitor's card: ship exactly what they tried, send feedback (Aiden iterates on the same pull request) or reject. You never approve, merge or deploy your own work. capability_requests reports where each stands.` : ''}${aiden.available() ? `
@@ -205,7 +204,7 @@ resume.register('conversations', {
   },
 });
 
-// Forget a room's conversation (the booth game, between players: the next ones must not inherit the answer).
+// Forget a room's conversation.
 export function forget(room) { const c = convos.get(room); if (c) c.messages = []; }
 
 function conversation(room, name) {
@@ -252,8 +251,7 @@ async function ask(c, text, hooks = {}, tz, meanwhile) {
   const turnStart = c.messages.length;
   // meanwhile: an earlier question still being worked on in parallel, so this answer doesn't try to cover it too.
   const also = meanwhile ? `; you are separately still answering the earlier question "${meanwhile.slice(0, 120)}", so answer only this one` : '';
-  // The booth game: whoever is playing is Dave Bowman (the signed-in person still decides plans, under their own name).
-  const who = game.enabled() ? '; asked by Dave Bowman' : hooks.person ? `; asked by ${hooks.person}` : '';
+  const who = hooks.person ? `; asked by ${hooks.person}` : '';
   // Context first: what memory holds about this question (and the panel or alarm it concerns), before the model starts.
   const about = [screen?.match(/ALARM: the alert "([^"]+)"/)?.[1], screen?.match(/(?:about|looking at) panel [A-Z0-9]{2,3} ([^:(]+)/)?.[1]].filter(Boolean).join(' ');
   const known = await memory.context(text, about).catch(() => null);

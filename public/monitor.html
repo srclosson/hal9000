@@ -100,17 +100,6 @@
   .trial-card .bad { color: #ff7a66; }
   .trial-float { position: fixed; z-index: 25; right: max(16px, env(safe-area-inset-right)); bottom: calc(var(--footer-h, 56px) + 10px); background: #7cdea3; color: #000; box-shadow: none; }
   body.focused .trial-float, body.bare .trial-float { bottom: max(16px, env(safe-area-inset-bottom)); }
-  /* The booth game (game/index.js): the countdown while it plays, then the result and how an agentic SRE works it. */
-  .game { position: fixed; z-index: 26; bottom: calc(var(--footer-h, 56px) + 56px); right: 16px; width: min(420px, calc(100% - 32px)); background: rgba(0,0,0,.82); color: #f4f4f4;
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); padding: 14px 16px; font-family: var(--font-mono, monospace); }
-  .game .gt { font-size: .75rem; letter-spacing: .14em; opacity: .7; }
-  .game .clk { font-size: 3.2rem; line-height: 1.1; letter-spacing: .04em; }
-  .game.low .clk { color: #ff2a12; }
-  .game.won .clk { color: #9fe0a0; }
-  .game.lost .clk { color: #ff2a12; }
-  .game .how { font-size: .82rem; line-height: 1.45; margin: 10px 0 0; padding-left: 1.2em; }
-  .game .how li { margin: 4px 0; }
-  .game .hint { font-size: .75rem; opacity: .6; margin-top: 10px; }
   /* What the 9000 is waiting on: held tool calls (held/index.js), each with its last sign of life. */
   .waiting { position: fixed; z-index: 24; left: 50%; transform: translateX(-50%); bottom: calc(var(--footer-h, 56px) + 10px); max-width: calc(100% - 32px);
              display: flex; flex-direction: column; gap: 4px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; pointer-events: none; }
@@ -500,7 +489,6 @@
 <!-- Gate 2: a capability request ready to try. Try it (through /try/<id>), then ship exactly that build, send feedback, or reject. -->
 <div class="plan-card trial-card" id="trialCard" role="dialog" aria-label="Ready to try" hidden></div>
 <div class="waiting" id="waiting" aria-live="polite" hidden></div>
-<div class="game" id="game" aria-live="polite" hidden></div>
 <button class="btn trial-float" id="trialFloat" hidden>Ready to try · review (Y)</button>
 <!-- Acknowledge, where the footer is hidden (a panel full screen, a story tour, bare mode). -->
 <button class="btn ack-float" id="ackFloat" hidden>Acknowledge · A</button>
@@ -832,7 +820,8 @@ document.addEventListener('visibilitychange', updateWatch);
 build();
 
 // ---- pairing ----
-const { host, pair } = await fetch('/api/lan').then(r => r.json()).catch(() => ({ host: location.host }));
+// host null: the server listens on this computer only (sign-in off), so the QR code can only point here.
+const { host, pair } = await fetch('/api/lan').then(r => r.json()).then(j => ({ ...j, host: j.host ?? location.host })).catch(() => ({ host: location.host }));
 // With sign-in on, the QR code carries a 15-minute pass that signs the phone in as this monitor's person;
 // it is renewed every 10 minutes while the monitor is open.
 function showQr(pass) {
@@ -888,7 +877,6 @@ const conn = connect({
     renderAlarmControls(s);
     if ('plan' in patch) onPlan(s.plan);
     if ('trials' in patch) onTrials(s.trials);
-    if ('game' in patch) renderGame();
     if ('waiting' in patch || 'tasks' in patch) renderWaiting();
     $('previewChip').hidden = !s.preview;
     if ('incidents' in patch || 'alarm' in patch) renderIncButton(s);
@@ -1124,23 +1112,6 @@ $('planFloat').onclick = e => { e.stopPropagation(); togglePlanCard(true); };
 // /try/<id>, which records who tried which build. Shipping takes two clicks and pins the build tried (its digest): the
 // deployer can roll out only that. Feedback goes to Aiden on the same pull request; reject closes it. The server
 // accepts these only from a signed-in person who tried this build.
-// The booth game: a countdown while it plays; then the result, and the path an agentic SRE takes through the same
-// incident. Only the booth's 9000 ever sends a game.
-function renderGame() {
-  const g = ship.state.game, el = $('game');
-  el.hidden = !g;
-  if (!g) return;
-  const left = Math.max(0, g.endsAt - Date.now()), mmss = ms => { const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-  el.className = `game ${g.phase}${g.phase === 'playing' && left < 60_000 ? ' low' : ''}`;
-  if (g.phase === 'playing') {
-    el.innerHTML = `<div class="gt">OPEN THE POD BAY DOORS</div><div class="clk">${mmss(left)}</div><div class="hint">Ask ${escapeHtml(who())} what is wrong. Find the cause. Fix it.</div>`;
-    return;
-  }
-  el.innerHTML = `<div class="gt">${g.phase === 'won' ? 'POD BAY DOORS OPEN' : 'TIME UP · DOORS SHUT'}</div><div class="clk">${g.phase === 'won' ? escapeHtml(g.display) : '0:00'}</div>` +
-    `<div class="gt" style="margin-top:10px">HOW AN AGENTIC SRE WORKS IT</div><ol class="how">${(g.recap ?? []).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ol>` +
-    `<div class="hint">Say "reset the game" to play again.</div>`;
-}
-setInterval(() => { if (ship.state?.game?.phase === 'playing') renderGame(); }, 250);
 
 // Held tool calls: what the 9000 is still waiting on, how long, and the last sign that it is alive (a ping answered or
 // progress sent). Quiet means its server answers but it has said nothing for longer than usual.
@@ -1265,11 +1236,11 @@ function renderIncButton(s) {
 function renderIncMenu() {
   const s = ship.state, inc = s.incidents, list = inc?.open ?? [], mine = s.alarm && list.find(i => i.alertUid === s.alarm.uid);
   $('incMenu').innerHTML =
-    (list.length ? list.map(i => `<a role="menuitem" href="${escapeHtml(i.url)}" target="_blank" rel="noopener"><b>${escapeHtml(i.ref)}</b><span>${escapeHtml(i.title)}</span><i>${SEV(i.severity)} · ${escapeHtml(i.status)} · ${age(i.at)}${i.ackBy ? ` · ${escapeHtml(i.ackBy.split(' ')[0])}` : ''}</i></a>`).join('')
+    (list.length ? list.map(i => `<a role="menuitem"${i.url ? ` href="${escapeHtml(i.url)}" target="_blank" rel="noopener"` : ''}><b>${escapeHtml(i.ref)}</b><span>${escapeHtml(i.title)}</span><i>${SEV(i.severity)} · ${escapeHtml(i.status)} · ${age(i.at)}${i.ackBy ? ` · ${escapeHtml(i.ackBy.split(' ')[0])}` : ''}</i></a>`).join('')
       : '<div class="none">No open incidents</div>') +
     '<div class="sep"></div>' +
     (s.alarm && !mine ? `<button role="menuitem" data-declare><span>Declare an incident for ${escapeHtml(s.alarm.title)}</span><span></span></button>` : '') +
-    (inc?.home ? `<a role="menuitem" href="${escapeHtml(inc.home)}" target="_blank" rel="noopener"><span>Open StackGen Incidents</span><i>▸</i></a>` : '');
+    (inc?.home ? `<a role="menuitem" href="${escapeHtml(inc.home)}" target="_blank" rel="noopener"><span>Open Incidents</span><i>▸</i></a>` : '');
   $('incMenu').querySelector('[data-declare]')?.addEventListener('click', () => { toggleIncMenu(false); conn.ask(`Open an incident for the ${s.alarm.title} alert.`); });
 }
 function toggleIncMenu(open = $('incMenu').hidden) {

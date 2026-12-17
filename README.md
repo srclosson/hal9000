@@ -10,7 +10,8 @@ npm start
 
 ## Using it
 1. On the computer, open http://localhost:9000/monitor. It creates a ship (a 4-letter room code) and shows a QR code.
-2. Scan the QR with the phone and tap to activate. The phone becomes the eye and speaks the replies.
+2. Scan the QR with the phone and tap to activate. Without sign-in (OIDC) the server only listens on this computer;
+   to reach it from a phone on a network you trust, set `OPEN_ACCESS=1` in `.env` (anyone who can reach the port can then use it). The phone becomes the eye and speaks the replies.
 3. For more monitors, use "Copy link for another monitor". Each monitor keeps its own mode and view.
 
 Talk to the computer by tapping the lens on the phone (needs HTTPS), or type on a monitor (`/`).

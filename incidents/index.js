@@ -1,4 +1,4 @@
-// The StackGen Incidents service (https://incidents.stackgen.run), as tools for the 9000 and as memory for its
+// The StackGen Incidents service (INCIDENTS_URL), as tools for the 9000 and as memory for its
 // investigations. INCIDENTS_URL (in-cluster service URL) and INCIDENTS_TOKEN (that service's AUTOMATION_TOKEN).
 // The 9000 acts on behalf of whoever asked (X-Actor), so the incident timeline shows the person, via HAL/SAL.
 

@@ -11,7 +11,7 @@ const T = Date.parse('2026-11-03T12:30:00Z');
 
 test('names a model from its provider name', () => {
   assert.equal(identity.modelOf('openai:gpt-6.1-terra@api.openai.com'), 'gpt-6.1-terra');
-  assert.equal(identity.modelOf('openai-compatible:glm-5.3:cloud@ollama.stackgen.run'), 'glm-5.3:cloud');
+  assert.equal(identity.modelOf('openai-compatible:glm-5.3:cloud@ollama.example.com'), 'glm-5.3:cloud');
   assert.equal(identity.modelOf(''), 'scripted');
   assert.match(identity.VERSION, /^\d+\.\d+\.\d+$/, 'from package.json');
 });

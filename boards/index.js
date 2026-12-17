@@ -37,11 +37,7 @@ const KINDS = ['compose', 'stat', 'timeseries', 'graph', 'list', 'bargauge', 'ta
 const REFRESH_MS = 15_000;
 const MAX_PANELS = 6;
 
-// The booth game's ship readings (game/index.js), for a 9000 with no Grafana: a query naming a ship_* reading is answered
-// from what the 9000 has recorded of the game ship, in Prometheus's shape, so every panel kind can draw it.
-let shipSource = null;
-export const setShipSource = fn => { shipSource = fn; };
-export const available = () => mcp.names().includes(QUERY_TOOL) || !!shipSource;
+export const available = () => mcp.names().includes(QUERY_TOOL);
 
 // ---- curated boards ----------------------------------------------------------------------------------
 // Signals chosen to be meaningful in the connected estate (see the grafana hint in MCP_SERVERS).
@@ -74,7 +70,6 @@ function clusterHealth(cluster) {
 // shift: minutes into the past to move the whole range (1440 = the same window yesterday).
 // step: seconds between points (default: a point per minutes*2 seconds, at least 30).
 export async function prom(expr, range, minutes = 30, shift = 0, step) {
-  if (shipSource && /\bship_[a-z0-9_]+/.test(expr)) return shipSource(expr, range, minutes, shift, step);
   if (!mcp.names().includes(QUERY_TOOL)) return null;
   const args = range
     ? { datasourceUid: DATASOURCE, expr, queryType: 'range', startTime: `now-${minutes + shift}m`, endTime: shift ? `now-${shift}m` : 'now', stepSeconds: step ?? Math.max(30, Math.round(minutes * 2)) }

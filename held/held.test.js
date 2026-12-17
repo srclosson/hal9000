@@ -84,7 +84,7 @@ test('the model can see and cancel what it is waiting on', async () => {
   const t = slowTool();
   const p = run(t);
   mock.timers.tick(20_000); await p;
-  const hooks = { board: { room: `R${room}` }, person: 'Stephanie Closson' };
+  const hooks = { board: { room: `R${room}` }, person: 'Pat Example' };
   assert.match(held.call('waiting_on', {}, hooks), /Asking Aiden: working/);
   assert.match(held.call('waiting_on', { cancel: 'all' }, hooks), /Stopped waiting for H\d+ \(Asking Aiden\)/);
   assert.ok(t.wait.signal.aborted);
